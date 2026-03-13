@@ -2,11 +2,13 @@ use crate::{AuthCache, AuthConfig, AuthSessionService, Authentication};
 use axum_session::DatabasePool;
 use chrono::{Duration, Utc};
 use serde::{de::DeserializeOwned, Serialize};
-use std::{fmt, hash::Hash, marker::PhantomData};
+use std::{fmt, hash::Hash, marker::PhantomData, sync::Arc};
 use tower_layer::Layer;
 
 /// Layer used to generate an AuthSessionService.
 ///
+/// The pool is wrapped in Arc to avoid expensive clone operations on
+/// database handles (e.g. SurrealDB session-clone overhead).
 #[derive(Clone, Debug)]
 pub struct AuthSessionLayer<User, Type, Sess, Pool>
 where
@@ -14,7 +16,7 @@ where
     Pool: Clone + Send + Sync + fmt::Debug + 'static,
     Type: Eq + Default + Clone + Send + Sync + Hash + Serialize + DeserializeOwned + 'static,
 {
-    pub(crate) pool: Option<Pool>,
+    pub(crate) pool: Option<Arc<Pool>>,
     pub(crate) config: AuthConfig<Type>,
     pub(crate) cache: AuthCache<User, Type, Pool>,
     pub phantom_user: PhantomData<User>,
@@ -40,7 +42,7 @@ where
     ///
     pub fn new(pool: Option<Pool>) -> Self {
         Self {
-            pool,
+            pool: pool.map(Arc::new),
             config: AuthConfig::default(),
             cache: AuthCache::<User, Type, Pool>::new(
                 Utc::now() + Duration::try_hours(1).unwrap_or_default(),

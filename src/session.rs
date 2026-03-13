@@ -9,7 +9,7 @@ use axum_session::{DatabasePool, Session};
 use chrono::Utc;
 use http::{request::Parts, StatusCode};
 use serde::{de::DeserializeOwned, Serialize};
-use std::{fmt, hash::Hash};
+use std::{fmt, hash::Hash, sync::Arc};
 
 /// AuthSession that is generated when a user is routed via Axum
 ///
@@ -28,7 +28,7 @@ where
     pub session: Session<Sess>,
     pub(crate) cache: AuthCache<User, Type, Pool>,
     #[allow(dead_code)]
-    pub(crate) pool: Option<Pool>,
+    pub(crate) pool: Option<Arc<Pool>>,
     #[allow(dead_code)]
     pub(crate) config: AuthConfig<Type>,
 }
@@ -210,7 +210,7 @@ where
     ///
     #[cfg(feature = "advanced")]
     pub async fn reload_user(&mut self) {
-        let current_user = User::load_user(self.id.clone(), self.pool.as_ref())
+        let current_user = User::load_user(self.id.clone(), self.pool.as_deref())
             .await
             .ok();
 
