@@ -3,6 +3,8 @@ name = "nopool"
 version = "0.0.1"
 authors = ["Andrew Wheeler <genusistimelord@gmail.com>"]
 edition = "2021"
+description = "NoPoolType example"
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 axum = {version = "0.8.4"}
