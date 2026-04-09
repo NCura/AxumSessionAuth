@@ -24,7 +24,7 @@ where
     Type: Eq + Default + Clone + Send + Sync + Hash + Serialize + DeserializeOwned + 'static,
     Sess: DatabasePool + Clone + fmt::Debug + Sync + Send + 'static,
 {
-    pub(crate) pool: Option<&'static Pool>,
+    pub(crate) pool: Option<std::sync::Arc<Pool>>,
     pub(crate) config: AuthConfig<Type>,
     pub(crate) cache: AuthCache<User, Type, Pool>,
     pub(crate) inner: S,
@@ -66,7 +66,7 @@ where
     }
 
     fn call(&mut self, mut req: Request<ReqBody>) -> Self::Future {
-        let pool = self.pool;
+        let pool = self.pool.clone();
         let config = self.config.clone();
         let cache = self.cache.clone();
         let not_ready_inner = self.inner.clone();
@@ -96,7 +96,7 @@ where
                         user.current_user.clone()
                     } else {
                         tracing::debug!("loading user id: {} from load_user", id);
-                        let current_user = User::load_user(id.clone(), pool).await.ok();
+                        let current_user = User::load_user(id.clone(), pool.as_deref()).await.ok();
                         let user = AuthUser::<User, Type, Pool> {
                             current_user: current_user.clone(),
                             expires: Utc::now() + config.max_age,
@@ -108,7 +108,7 @@ where
                         current_user
                     }
                 } else {
-                    User::load_user(id.clone(), pool).await.ok()
+                    User::load_user(id.clone(), pool.as_deref()).await.ok()
                 }
             } else {
                 None

@@ -28,7 +28,7 @@ where
     pub session: Session<Sess>,
     pub(crate) cache: AuthCache<User, Type, Pool>,
     #[allow(dead_code)]
-    pub(crate) pool: Option<&'static Pool>,
+    pub(crate) pool: Option<std::sync::Arc<Pool>>,
     #[allow(dead_code)]
     pub(crate) config: AuthConfig<Type>,
 }
@@ -210,7 +210,7 @@ where
     ///
     #[cfg(feature = "advanced")]
     pub async fn reload_user(&mut self) {
-        let current_user = User::load_user(self.id.clone(), self.pool)
+        let current_user = User::load_user(self.id.clone(), self.pool.as_deref())
             .await
             .ok();
 

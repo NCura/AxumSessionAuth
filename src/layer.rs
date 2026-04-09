@@ -15,7 +15,7 @@ where
     Pool: Clone + Send + Sync + fmt::Debug + 'static,
     Type: Eq + Default + Clone + Send + Sync + Hash + Serialize + DeserializeOwned + 'static,
 {
-    pub(crate) pool: Option<&'static Pool>,
+    pub(crate) pool: Option<std::sync::Arc<Pool>>,
     pub(crate) config: AuthConfig<Type>,
     pub(crate) cache: AuthCache<User, Type, Pool>,
     pub phantom_user: PhantomData<User>,
@@ -39,7 +39,7 @@ where
     ///    let layer = AuthSessionLayer::<User, i64, Sess, Pool>::new(None);
     /// ```
     ///
-    pub fn new(pool: Option<&'static Pool>) -> Self {
+    pub fn new(pool: Option<std::sync::Arc<Pool>>) -> Self {
         Self {
             pool,
             config: AuthConfig::default(),
@@ -70,7 +70,7 @@ where
 
     fn layer(&self, inner: S) -> Self::Service {
         AuthSessionService {
-            pool: self.pool,
+            pool: self.pool.clone(),
             config: self.config.clone(),
             cache: self.cache.clone(),
             inner,
